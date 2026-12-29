@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>إدارة البناية والهوستل</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -45,8 +46,9 @@
         <span class="text-2xl">🏢</span>
         <div>
           <h1 class="font-extrabold text-lg leading-tight">إدارة البناية</h1>
-          <div class="flex items-center gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
             <span id="userBadge" class="px-2 py-0.5 rounded-full font-bold"></span>
+            <span id="userEmailLabel" class="text-gray-500 font-semibold"></span>
             <span id="realtimeDot" class="text-green-600 font-semibold">● متصل لحظياً</span>
           </div>
         </div>
@@ -72,8 +74,6 @@
 
     <!-- 1. الرئيسية -->
     <section id="tab-dashboard" class="space-y-6">
-
-      <!-- التنبيهات العاجلة -->
       <div id="alertsPanel" class="bg-white rounded-2xl border-2 border-red-200 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="font-extrabold text-base text-red-700 flex items-center gap-2">🔔 تنبيهات انتهاء الإقامة والعقود والمتأخرات</h2>
@@ -82,7 +82,6 @@
         <div id="alertsList" class="divide-y text-sm"></div>
       </div>
 
-      <!-- بطاقات المدير المالية -->
       <div id="adminSummaryCards" class="admin-only hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border shadow-sm">
           <div class="text-xs text-gray-500 font-bold">إجمالي الإيرادات</div>
@@ -292,7 +291,7 @@
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label class="text-xs font-bold">السعر الافتراضي</label>
-        <input id="unitPrice" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+        <input id="unitPrice" type="number" step="0.01" min="0" required class="w-full border rounded-xl p-2 mt-1">
       </div>
       <div>
         <label class="text-xs font-bold">الدور / الطابق</label>
@@ -336,11 +335,11 @@
     <div class="grid grid-cols-3 gap-2">
       <div>
         <label class="text-xs font-bold">الإيجار (شهري/ليلة)</label>
-        <input id="leaseRent" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+        <input id="leaseRent" type="number" step="0.01" min="0" required class="w-full border rounded-xl p-2 mt-1">
       </div>
       <div>
         <label class="text-xs font-bold">التأمين</label>
-        <input id="leaseDeposit" type="number" step="0.01" value="0" class="w-full border rounded-xl p-2 mt-1">
+        <input id="leaseDeposit" type="number" step="0.01" min="0" value="0" class="w-full border rounded-xl p-2 mt-1">
       </div>
       <div>
         <label class="text-xs font-bold">تاريخ الدخول</label>
@@ -354,7 +353,7 @@
       </div>
       <div>
         <label class="text-xs font-bold">دفعة مقدمة الآن</label>
-        <input id="leaseAdvanceDaily" type="number" step="0.01" value="0" class="w-full border rounded-xl p-2 mt-1 bg-white">
+        <input id="leaseAdvanceDaily" type="number" step="0.01" min="0" value="0" class="w-full border rounded-xl p-2 mt-1 bg-white">
       </div>
     </div>
     <div id="monthlyInitBox" class="bg-blue-50 p-3 rounded-xl space-y-2">
@@ -365,7 +364,7 @@
         </div>
         <div>
           <label class="text-xs font-bold">دفعة مقدمة الآن</label>
-          <input id="leaseAdvanceMonthly" type="number" step="0.01" value="0" class="w-full border rounded-xl p-2 mt-1 bg-white">
+          <input id="leaseAdvanceMonthly" type="number" step="0.01" min="0" value="0" class="w-full border rounded-xl p-2 mt-1 bg-white">
         </div>
       </div>
       <label class="flex items-center gap-2 text-xs font-bold">
@@ -379,7 +378,6 @@
   </form>
 </div>
 
-<!-- مودال فاتورة كهرباء ومياه للمستأجر -->
 <div id="utilityModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
   <form id="utilityForm" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
     <h3 class="font-extrabold text-lg">⚡ تحميل فاتورة كهرباء / مياه على مستأجر</h3>
@@ -399,7 +397,7 @@
       </div>
       <div>
         <label class="text-xs font-bold">المبلغ المطلوب</label>
-        <input id="utilAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+        <input id="utilAmount" type="number" step="0.01" min="0.01" required class="w-full border rounded-xl p-2 mt-1">
       </div>
     </div>
     <div class="grid grid-cols-2 gap-3">
@@ -419,7 +417,6 @@
   </form>
 </div>
 
-<!-- مودال تمديد إقامة / ليالي -->
 <div id="extendModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
   <form id="extendForm" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
     <h3 class="font-extrabold text-lg">➕ تمديد إقامة / إضافة أيام</h3>
@@ -432,7 +429,7 @@
       </div>
       <div>
         <label class="text-xs font-bold">المبلغ الإضافي</label>
-        <input id="extAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+        <input id="extAmount" type="number" step="0.01" min="0.01" required class="w-full border rounded-xl p-2 mt-1">
       </div>
     </div>
     <div>
@@ -454,7 +451,7 @@
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label class="text-xs font-bold">المبلغ المدفوع</label>
-        <input id="payAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+        <input id="payAmount" type="number" step="0.01" min="0.01" required class="w-full border rounded-xl p-2 mt-1">
       </div>
       <div>
         <label class="text-xs font-bold">طريقة الدفع</label>
@@ -490,7 +487,7 @@
     </div>
     <div>
       <label class="text-xs font-bold">المبلغ</label>
-      <input id="chgAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+      <input id="chgAmount" type="number" step="0.01" min="0.01" required class="w-full border rounded-xl p-2 mt-1">
     </div>
     <div class="flex gap-2 pt-2">
       <button type="submit" class="flex-1 bg-amber-600 text-white py-2.5 rounded-xl font-bold">إضافة المستحق</button>
@@ -525,7 +522,7 @@
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label class="text-xs font-bold">المبلغ</label>
-        <input id="expAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+        <input id="expAmount" type="number" step="0.01" min="0.01" required class="w-full border rounded-xl p-2 mt-1">
       </div>
       <div>
         <label class="text-xs font-bold">التاريخ</label>
@@ -597,8 +594,21 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
 async function onSignedIn(user) {
   currentUser = user;
-  const { data: prof } = await sb.from('profiles').select('role, full_name').eq('id', user.id).maybeSingle();
+  const { data: prof, error: profErr } = await sb
+    .from('profiles')
+    .select('role, full_name, is_active')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (profErr) {
+    alert('خطأ في قراءة الصلاحية: ' + profErr.message);
+  }
+  if (!prof || prof.is_active === false) {
+    alert(`الحساب (${user.email}) غير مفعّل في جدول profiles! تأكد من تشغيل كود SQL الشامل.`);
+  }
+
   currentRole = prof?.role || 'reception';
+  document.getElementById('userEmailLabel').textContent = `(${user.email})`;
 
   const badge = document.getElementById('userBadge');
   badge.textContent = currentRole === 'admin' ? '👑 مدير النظام' : '🛎️ موظف استقبال';
@@ -682,7 +692,6 @@ function renderAll() {
   if (currentRole === 'admin') renderExpenses();
 }
 
-// ================= التنبيهات الذكية =================
 function renderAlerts() {
   const today = todayStr();
   const alerts = [];
@@ -821,7 +830,7 @@ function renderUnits(filter = 'all') {
   const list = filter === 'all' ? state.units : state.units.filter(u => u.unit_type === filter);
   const grid = document.getElementById('unitsGrid');
   if (!list.length) {
-    grid.innerHTML = '<div class="col-span-full text-center text-gray-400 py-8">لا توجد وحدات مسجلة</div>';
+    grid.innerHTML = '<div class="col-span-full text-center text-gray-400 py-8">لا توجد وحدات مسجلة — اضغط (+ إضافة وحدة) للبدء</div>';
     return;
   }
   grid.innerHTML = list.map(u => {
@@ -988,7 +997,6 @@ function renderExpenses() {
   }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">لا توجد مصروفات مسجلة</td></tr>';
 }
 
-// ================= النوافذ والإجراءات =================
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 function openUnitModal(id = null) {
@@ -1026,8 +1034,13 @@ document.getElementById('unitForm').addEventListener('submit', async (e) => {
 });
 
 function openLeaseModal() {
+  if (!state.units.length) {
+    alert('يجب إضافة الوحدات (الشقق/المحلات/الغرف/السراير) أولاً من تبويب (🏠 الوحدات والهوستل)!');
+    switchTab('units');
+    return;
+  }
   const avail = state.units.filter(u => u.status === 'available');
-  if (!avail.length) return alert('لا توجد وحدات متاحة حالياً!');
+  if (!avail.length) return alert('جميع الوحدات المسجلة مشغولة حالياً!');
   document.getElementById('leaseForm').reset();
   document.getElementById('leaseStart').value = todayStr();
   document.getElementById('leaseUnit').innerHTML = avail.map(u =>
@@ -1080,13 +1093,15 @@ document.getElementById('leaseForm').addEventListener('submit', async (e) => {
   if (lErr) return alert('خطأ في الحجز (ربما حُجزت الوحدة للتو): ' + lErr.message);
 
   if (isDaily) {
-    await sb.from('charges').insert({
-      lease_id: lease.id, title: `إقامة ${nights} ليلة`, amount: nights * rent, charge_date: start, created_by: currentUser.id
-    });
+    if (nights * rent > 0) {
+      await sb.from('charges').insert({
+        lease_id: lease.id, title: `إقامة ${nights} ليلة`, amount: nights * rent, charge_date: start, created_by: currentUser.id
+      });
+    }
     const adv = Number(document.getElementById('leaseAdvanceDaily').value || 0);
     if (adv > 0) await sb.from('payments').insert({ lease_id: lease.id, amount: adv, payment_date: start, notes: 'دفعة مقدمة', created_by: currentUser.id });
   } else {
-    if (document.getElementById('chargeFirstMonth').checked) {
+    if (document.getElementById('chargeFirstMonth').checked && rent > 0) {
       const ym = start.slice(0, 7);
       await sb.from('charges').insert({
         lease_id: lease.id, title: `إيجار شهر ${ym}`, amount: rent, charge_date: start, period_key: ym, created_by: currentUser.id
@@ -1167,9 +1182,7 @@ document.getElementById('extendForm').addEventListener('submit', async (e) => {
   });
   if (error) return alert('خطأ: ' + error.message);
 
-  if (currentRole === 'admin') {
-    await sb.from('leases').update({ end_date: newDate }).eq('id', lid);
-  }
+  await sb.rpc('extend_lease', { p_lease_id: lid, p_new_end_date: newDate });
   closeModal('extendModal');
   await loadAllData();
 });
@@ -1262,7 +1275,7 @@ async function generateMonthlyRents() {
   let added = 0;
   for (const l of targets) {
     const exists = state.charges.some(c => c.lease_id === l.id && c.period_key === ym);
-    if (!exists) {
+    if (!exists && Number(l.rent_amount) > 0) {
       const { error } = await sb.from('charges').insert({
         lease_id: l.id, title: `إيجار شهر ${ym}`, amount: l.rent_amount, charge_date: todayStr(), period_key: ym, created_by: currentUser.id
       });
