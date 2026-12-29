@@ -57,9 +57,12 @@
       </div>
     </div>
     <nav class="max-w-7xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto text-sm font-bold">
-      <button onclick="switchTab('dashboard')" id="tabBtn-dashboard" class="px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100">📊 الرئيسية</button>
+      <button onclick="switchTab('dashboard')" id="tabBtn-dashboard" class="px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100 flex items-center gap-1.5">
+        📊 الرئيسية <span id="alertCountBadge" class="hidden bg-red-600 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+      </button>
       <button onclick="switchTab('units')" id="tabBtn-units" class="px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100">🏠 الوحدات والهوستل</button>
       <button onclick="switchTab('leases')" id="tabBtn-leases" class="px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100">👥 النزلاء والعقود</button>
+      <button onclick="switchTab('utilities')" id="tabBtn-utilities" class="px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100">⚡ الكهرباء والمياه</button>
       <button onclick="switchTab('payments')" id="tabBtn-payments" class="px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100">💰 المتأخرات والتحصيل</button>
       <button onclick="switchTab('expenses')" id="tabBtn-expenses" class="admin-only hidden px-4 py-2 rounded-xl whitespace-nowrap bg-gray-100">🧾 المصروفات</button>
     </nav>
@@ -69,6 +72,17 @@
 
     <!-- 1. الرئيسية -->
     <section id="tab-dashboard" class="space-y-6">
+
+      <!-- التنبيهات العاجلة -->
+      <div id="alertsPanel" class="bg-white rounded-2xl border-2 border-red-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-base text-red-700 flex items-center gap-2">🔔 تنبيهات انتهاء الإقامة والعقود والمتأخرات</h2>
+          <span id="alertsSummaryText" class="text-xs font-bold text-gray-500"></span>
+        </div>
+        <div id="alertsList" class="divide-y text-sm"></div>
+      </div>
+
+      <!-- بطاقات المدير المالية -->
       <div id="adminSummaryCards" class="admin-only hidden grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border shadow-sm">
           <div class="text-xs text-gray-500 font-bold">إجمالي الإيرادات</div>
@@ -98,13 +112,14 @@
           <div id="kpiAvailable" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border shadow-sm flex flex-col justify-center gap-2">
-          <button onclick="openLeaseModal()" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2.5 rounded-xl font-bold text-sm">+ تسكين نزيل / عقد جديد</button>
-          <button onclick="generateMonthlyRents()" class="admin-only hidden w-full bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-xl font-bold text-sm">⚡ توليد إيجارات الشهر الحالي</button>
+          <button onclick="openLeaseModal()" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-2 rounded-xl font-bold text-sm">+ تسكين نزيل / عقد جديد</button>
+          <button onclick="openUtilityModal()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white py-2 rounded-xl font-bold text-sm">⚡ تحميل فاتورة كهرباء / مياه</button>
+          <button onclick="generateMonthlyRents()" class="admin-only hidden w-full bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-xl font-bold text-sm">📅 توليد إيجارات الشهر الحالي</button>
         </div>
       </div>
 
       <div class="bg-white rounded-2xl border shadow-sm p-4">
-        <h2 class="font-extrabold text-base mb-3">⚠️ عملاء عليهم متأخرات حالياً</h2>
+        <h2 class="font-extrabold text-base mb-3">⚠️ كل العملاء اللي عليهم متأخرات مالية</h2>
         <div id="dashArrearsList" class="divide-y text-sm"></div>
       </div>
     </section>
@@ -133,7 +148,54 @@
       <div id="leasesList" class="space-y-3"></div>
     </section>
 
-    <!-- 4. المتأخرات والتحصيل -->
+    <!-- 4. الكهرباء والمياه -->
+    <section id="tab-utilities" class="hidden space-y-6">
+      <div class="flex flex-wrap justify-between items-center gap-3">
+        <h2 class="font-extrabold text-lg">⚡ فواتير الكهرباء والمياه والمرافق</h2>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openUtilityModal()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-xl font-bold text-sm">+ تحميل فاتورة على مستأجر</button>
+          <button onclick="openExpenseModal('utilities')" class="admin-only hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl font-bold text-sm">+ فاتورة مدفوعة على البناية</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border p-4 shadow-sm">
+        <h3 class="font-extrabold text-base mb-3">🔌 فواتير الكهرباء والمياه المحمّلة على الوحدات والمستأجرين</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="p-2.5">التاريخ</th>
+                <th class="p-2.5">العميل / الوحدة</th>
+                <th class="p-2.5">التفاصيل / القراءة</th>
+                <th class="p-2.5">المبلغ</th>
+                <th class="p-2.5 admin-only hidden">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="tenantUtilitiesBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-only hidden bg-white rounded-2xl border p-4 shadow-sm">
+        <h3 class="font-extrabold text-base mb-3">🏢 فواتير الكهرباء والمياه المدفوعة كمصروف على البناية</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-gray-50 text-gray-600">
+              <tr>
+                <th class="p-2.5">التاريخ</th>
+                <th class="p-2.5">البيان</th>
+                <th class="p-2.5">الوحدة</th>
+                <th class="p-2.5">المبلغ</th>
+                <th class="p-2.5">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="buildingUtilitiesBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. المتأخرات والتحصيل -->
     <section id="tab-payments" class="hidden space-y-6">
       <div class="bg-white rounded-2xl border p-4 shadow-sm">
         <h2 class="font-extrabold text-base mb-3">📌 حسابات العقود النشطة والمتأخرات</h2>
@@ -174,10 +236,10 @@
       </div>
     </section>
 
-    <!-- 5. المصروفات (للمدير فقط) -->
+    <!-- 6. المصروفات (للمدير فقط) -->
     <section id="tab-expenses" class="admin-only hidden space-y-4">
       <div class="flex justify-between items-center">
-        <h2 class="font-extrabold text-lg">🧾 مصروفات البناية والصيانة</h2>
+        <h2 class="font-extrabold text-lg">🧾 مصروفات البناية والصيانة والكهرباء</h2>
         <button onclick="openExpenseModal()" class="bg-red-600 text-white px-4 py-2 rounded-xl font-bold text-sm">+ تسجيل مصروف</button>
       </div>
       <div class="bg-white rounded-2xl border p-4 shadow-sm overflow-x-auto">
@@ -296,17 +358,90 @@
       </div>
     </div>
     <div id="monthlyInitBox" class="bg-blue-50 p-3 rounded-xl space-y-2">
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold">تاريخ نهاية العقد (اختياري للتنبيه)</label>
+          <input id="leaseEndMonthly" type="date" class="w-full border rounded-xl p-2 mt-1 bg-white">
+        </div>
+        <div>
+          <label class="text-xs font-bold">دفعة مقدمة الآن</label>
+          <input id="leaseAdvanceMonthly" type="number" step="0.01" value="0" class="w-full border rounded-xl p-2 mt-1 bg-white">
+        </div>
+      </div>
       <label class="flex items-center gap-2 text-xs font-bold">
         <input type="checkbox" id="chargeFirstMonth" checked> إضافة إيجار الشهر الحالي كمستحق فوراً
       </label>
-      <div>
-        <label class="text-xs font-bold">دفعة مقدمة الآن (إن وجدت)</label>
-        <input id="leaseAdvanceMonthly" type="number" step="0.01" value="0" class="w-full border rounded-xl p-2 mt-1 bg-white">
-      </div>
     </div>
     <div class="flex gap-2 pt-2">
       <button type="submit" class="flex-1 bg-blue-700 text-white py-2.5 rounded-xl font-bold">تأكيد التسكين</button>
       <button type="button" onclick="closeModal('leaseModal')" class="px-4 bg-gray-100 rounded-xl font-bold">إلغاء</button>
+    </div>
+  </form>
+</div>
+
+<!-- مودال فاتورة كهرباء ومياه للمستأجر -->
+<div id="utilityModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <form id="utilityForm" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+    <h3 class="font-extrabold text-lg">⚡ تحميل فاتورة كهرباء / مياه على مستأجر</h3>
+    <div>
+      <label class="text-xs font-bold">الوحدة / العميل</label>
+      <select id="utilLeaseId" required class="w-full border rounded-xl p-2 mt-1"></select>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs font-bold">نوع الفاتورة</label>
+        <select id="utilType" class="w-full border rounded-xl p-2 mt-1">
+          <option value="فاتورة كهرباء">⚡ كهرباء</option>
+          <option value="فاتورة مياه">💧 مياه</option>
+          <option value="فاتورة إنترنت">🌐 إنترنت</option>
+          <option value="فاتورة غاز/خدمات">🔥 غاز / خدمات</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-xs font-bold">المبلغ المطلوب</label>
+        <input id="utilAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs font-bold">قراءة عداد (اختياري)</label>
+        <input id="utilMeter" class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: من 1200 إلى 1450">
+      </div>
+      <div>
+        <label class="text-xs font-bold">التاريخ</label>
+        <input id="utilDate" type="date" required class="w-full border rounded-xl p-2 mt-1">
+      </div>
+    </div>
+    <div class="flex gap-2 pt-2">
+      <button type="submit" class="flex-1 bg-yellow-500 text-white py-2.5 rounded-xl font-bold">إضافة الفاتورة على العميل</button>
+      <button type="button" onclick="closeModal('utilityModal')" class="px-4 bg-gray-100 rounded-xl font-bold">إلغاء</button>
+    </div>
+  </form>
+</div>
+
+<!-- مودال تمديد إقامة / ليالي -->
+<div id="extendModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <form id="extendForm" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
+    <h3 class="font-extrabold text-lg">➕ تمديد إقامة / إضافة أيام</h3>
+    <input type="hidden" id="extLeaseId">
+    <div id="extLabel" class="text-sm font-bold text-blue-700"></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs font-bold">عدد الليالي الإضافية</label>
+        <input id="extNights" type="number" min="1" value="1" oninput="calcExtendAmount()" class="w-full border rounded-xl p-2 mt-1">
+      </div>
+      <div>
+        <label class="text-xs font-bold">المبلغ الإضافي</label>
+        <input id="extAmount" type="number" step="0.01" required class="w-full border rounded-xl p-2 mt-1">
+      </div>
+    </div>
+    <div>
+      <label class="text-xs font-bold">تاريخ الخروج الجديد</label>
+      <input id="extNewDate" type="date" required class="w-full border rounded-xl p-2 mt-1">
+    </div>
+    <div class="flex gap-2 pt-2">
+      <button type="submit" class="flex-1 bg-blue-700 text-white py-2.5 rounded-xl font-bold">تأكيد التمديد</button>
+      <button type="button" onclick="closeModal('extendModal')" class="px-4 bg-gray-100 rounded-xl font-bold">إلغاء</button>
     </div>
   </form>
 </div>
@@ -336,7 +471,7 @@
     </div>
     <div>
       <label class="text-xs font-bold">ملاحظات</label>
-      <input id="payNotes" class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: دفعة إيجار شهر ديسمبر">
+      <input id="payNotes" class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: دفعة إيجار أو فاتورة كهرباء">
     </div>
     <div class="flex gap-2 pt-2">
       <button type="submit" class="flex-1 bg-green-600 text-white py-2.5 rounded-xl font-bold">حفظ الدفعة</button>
@@ -347,11 +482,11 @@
 
 <div id="chargeModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
   <form id="chargeForm" class="bg-white rounded-2xl max-w-md w-full p-6 space-y-3">
-    <h3 class="font-extrabold text-lg">إضافة مستحق (تمديد / فاتورة)</h3>
+    <h3 class="font-extrabold text-lg">إضافة مستحق إضافي</h3>
     <input type="hidden" id="chgLeaseId">
     <div>
       <label class="text-xs font-bold">الوصف</label>
-      <input id="chgTitle" required class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: تمديد 3 ليالي أو فاتورة كهرباء">
+      <input id="chgTitle" required class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: تلفيات أو رسوم إضافية">
     </div>
     <div>
       <label class="text-xs font-bold">المبلغ</label>
@@ -369,14 +504,14 @@
     <h3 class="font-extrabold text-lg">تسجيل مصروف جديد</h3>
     <div>
       <label class="text-xs font-bold">بند المصروف</label>
-      <input id="expTitle" required class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: تصليح سباكة أو فاتورة كهرباء">
+      <input id="expTitle" required class="w-full border rounded-xl p-2 mt-1" placeholder="مثلاً: فاتورة كهرباء البناية أو تصليح سباكة">
     </div>
     <div class="grid grid-cols-2 gap-3">
       <div>
         <label class="text-xs font-bold">التصنيف</label>
         <select id="expCategory" class="w-full border rounded-xl p-2 mt-1">
-          <option value="maintenance">صيانة</option>
           <option value="utilities">كهرباء / مياه / نت</option>
+          <option value="maintenance">صيانة</option>
           <option value="salaries">رواتب عمالة</option>
           <option value="supplies">مستلزمات ونظافة</option>
           <option value="other">أخرى</option>
@@ -417,12 +552,26 @@ let currentUnitFilter = 'all';
 
 const TYPE_LABELS = { apartment: 'شقة', room: 'غرفة', shop: 'محل', hostel_bed: 'سرير هوستل' };
 const STATUS_LABELS = { available: 'متاح', occupied: 'مشغول', maintenance: 'صيانة' };
-const CAT_LABELS = { maintenance: 'صيانة', utilities: 'مرافق', salaries: 'رواتب', supplies: 'مستلزمات', other: 'أخرى' };
+const CAT_LABELS = { maintenance: 'صيانة', utilities: 'كهرباء / مياه / نت', salaries: 'رواتب', supplies: 'مستلزمات', other: 'أخرى' };
 const PAY_LABELS = { cash: 'كاش', bank_transfer: 'تحويل بنكي', card: 'بطاقة' };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmt = (n) => `${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${CURRENCY}`;
-const todayStr = () => new Date().toISOString().slice(0, 10);
+
+const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+function addDays(dateStr, days) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+function diffDays(fromStr, toStr) {
+  const [y1, m1, d1] = fromStr.split('-').map(Number);
+  const [y2, m2, d2] = toStr.split('-').map(Number);
+  return Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
+}
 
 async function initAuth() {
   const { data: { session } } = await sb.auth.getSession();
@@ -479,7 +628,7 @@ function showScreen(id) {
 }
 
 function switchTab(name) {
-  ['dashboard','units','leases','payments','expenses'].forEach(t => {
+  ['dashboard','units','leases','utilities','payments','expenses'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.add('hidden');
     document.getElementById(`tabBtn-${t}`).classList.remove('tab-active');
   });
@@ -524,11 +673,101 @@ function getLeaseFinance(leaseId) {
 }
 
 function renderAll() {
+  renderAlerts();
   renderDashboard();
   renderUnits(currentUnitFilter);
   renderLeases();
+  renderUtilities();
   renderPaymentsAndArrears();
   if (currentRole === 'admin') renderExpenses();
+}
+
+// ================= التنبيهات الذكية =================
+function renderAlerts() {
+  const today = todayStr();
+  const alerts = [];
+
+  state.leases.filter(l => l.status === 'active').forEach(l => {
+    const t = state.tenants.find(x => x.id === l.tenant_id) || {};
+    const u = state.units.find(x => x.id === l.unit_id) || {};
+    const fin = getLeaseFinance(l.id);
+
+    if (l.end_date) {
+      const daysLeft = diffDays(today, l.end_date);
+      if (daysLeft < 0) {
+        const overdueDays = Math.abs(daysLeft);
+        alerts.push({
+          priority: 1,
+          badge: `🔴 انتهت مدته من ${overdueDays} يوم (${l.end_date})`,
+          badgeClass: 'bg-red-100 text-red-700',
+          lease: l, tenant: t, unit: u, balance: fin.balance,
+          extraMsg: l.billing_cycle === 'daily' ? `إيجار الأيام الإضافية المتوقع: ${fmt(overdueDays * l.rent_amount)}` : ''
+        });
+      } else if (daysLeft === 0) {
+        alerts.push({
+          priority: 2,
+          badge: `🟠 يومه بيخلص النهاردة (${l.end_date})`,
+          badgeClass: 'bg-orange-100 text-orange-700',
+          lease: l, tenant: t, unit: u, balance: fin.balance, extraMsg: ''
+        });
+      } else if ((l.billing_cycle === 'monthly' && daysLeft <= 15) || (l.billing_cycle === 'daily' && daysLeft === 1)) {
+        alerts.push({
+          priority: 3,
+          badge: `🟡 قرب ينتهي (باقي ${daysLeft} يوم - ${l.end_date})`,
+          badgeClass: 'bg-yellow-100 text-yellow-800',
+          lease: l, tenant: t, unit: u, balance: fin.balance, extraMsg: ''
+        });
+      }
+    } else if (fin.balance > 0) {
+      alerts.push({
+        priority: 4,
+        badge: `⚠️ عليه متأخرات مستحقة`,
+        badgeClass: 'bg-amber-100 text-amber-800',
+        lease: l, tenant: t, unit: u, balance: fin.balance, extraMsg: ''
+      });
+    }
+  });
+
+  const badgeEl = document.getElementById('alertCountBadge');
+  badgeEl.textContent = alerts.length;
+  badgeEl.classList.toggle('hidden', alerts.length === 0);
+
+  const panel = document.getElementById('alertsPanel');
+  const listEl = document.getElementById('alertsList');
+  document.getElementById('alertsSummaryText').textContent = alerts.length ? `${alerts.length} تنبيه` : 'كله تمام';
+
+  if (!alerts.length) {
+    panel.classList.remove('border-red-200');
+    panel.classList.add('border-emerald-200');
+    listEl.innerHTML = '<div class="py-3 text-center text-emerald-700 font-bold">✅ لا توجد إقامات منتهية أو عقود متأخرة حالياً</div>';
+    return;
+  }
+
+  panel.classList.add('border-red-200');
+  panel.classList.remove('border-emerald-200');
+  listEl.innerHTML = alerts.sort((a, b) => a.priority - b.priority).map(a => `
+    <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-extrabold text-gray-900">${esc(a.tenant.full_name)}</span>
+          <span class="text-xs font-bold text-gray-500">(${esc(a.unit.name)})</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${a.badgeClass}">${a.badge}</span>
+        </div>
+        <div class="text-xs flex flex-wrap gap-3">
+          ${a.balance > 0
+            ? `<span class="font-extrabold text-red-600">💰 عليه فلوس: ${fmt(a.balance)}</span>`
+            : `<span class="font-bold text-emerald-600">✅ حسابه خالص (0 ${CURRENCY})</span>`}
+          ${a.extraMsg ? `<span class="text-amber-700 font-bold">• ${a.extraMsg}</span>` : ''}
+          ${a.tenant.phone ? `<span class="text-gray-500">📞 ${esc(a.tenant.phone)}</span>` : ''}
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+        ${a.balance > 0 ? `<button onclick="openPaymentModal('${a.lease.id}', ${a.balance})" class="px-3 py-1.5 bg-green-600 text-white rounded-lg">تحصيل</button>` : ''}
+        ${a.lease.billing_cycle === 'daily' ? `<button onclick="openExtendModal('${a.lease.id}')" class="px-3 py-1.5 bg-blue-600 text-white rounded-lg">+ تمديد</button>` : ''}
+        <button onclick="endLease('${a.lease.id}')" class="px-3 py-1.5 bg-gray-800 text-white rounded-lg">خروج</button>
+      </div>
+    </div>
+  `).join('');
 }
 
 function renderDashboard() {
@@ -640,7 +879,7 @@ function renderLeases() {
             الوحدة: <b>${esc(u.name)}</b> • تليفون: ${esc(t.phone || '-')} • هوية: ${esc(t.id_number || '-')}
           </div>
           <div class="text-xs text-gray-500">
-            دخول: ${l.start_date} ${l.end_date ? '• خروج: ' + l.end_date : ''} • الإيجار: ${fmt(l.rent_amount)} / ${l.billing_cycle === 'monthly' ? 'شهر' : 'ليلة'}
+            دخول: ${l.start_date} ${l.end_date ? '• انتهاء/خروج: ' + l.end_date : ''} • الإيجار: ${fmt(l.rent_amount)} / ${l.billing_cycle === 'monthly' ? 'شهر' : 'ليلة'}
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -648,6 +887,8 @@ function renderLeases() {
             المتبقي: ${fmt(fin.balance)}
           </div>
           <button onclick="openPaymentModal('${l.id}', ${Math.max(0, fin.balance)})" class="px-3 py-2 bg-green-600 text-white rounded-xl">+ دفعة</button>
+          <button onclick="openUtilityModal('${l.id}')" class="px-3 py-2 bg-yellow-500 text-white rounded-xl">⚡ فاتورة</button>
+          ${l.status === 'active' && l.billing_cycle === 'daily' ? `<button onclick="openExtendModal('${l.id}')" class="px-3 py-2 bg-blue-600 text-white rounded-xl">+ تمديد</button>` : ''}
           <button onclick="openChargeModal('${l.id}')" class="px-3 py-2 bg-amber-500 text-white rounded-xl">+ مستحق</button>
           ${l.status === 'active' ? `<button onclick="endLease('${l.id}')" class="px-3 py-2 bg-gray-800 text-white rounded-xl">تسجيل خروج</button>` : ''}
           ${currentRole === 'admin' ? `<button onclick="deleteRecord('leases', '${l.id}')" class="px-3 py-2 bg-red-50 text-red-600 rounded-xl">حذف</button>` : ''}
@@ -655,6 +896,42 @@ function renderLeases() {
       </div>
     `;
   }).join('');
+}
+
+function renderUtilities() {
+  const utilCharges = state.charges.filter(c => c.title.includes('كهرباء') || c.title.includes('مياه') || c.title.includes('إنترنت') || c.title.includes('غاز'));
+  const tBody = document.getElementById('tenantUtilitiesBody');
+  tBody.innerHTML = utilCharges.map(c => {
+    const l = state.leases.find(x => x.id === c.lease_id);
+    const t = l ? state.tenants.find(x => x.id === l.tenant_id) : null;
+    const u = l ? state.units.find(x => x.id === l.unit_id) : null;
+    return `
+      <tr>
+        <td class="p-2.5">${c.charge_date}</td>
+        <td class="p-2.5 font-bold">${esc(t?.full_name || '-')} <span class="text-xs text-gray-400">(${esc(u?.name || '-')})</span></td>
+        <td class="p-2.5">${esc(c.title)}</td>
+        <td class="p-2.5 text-amber-700 font-extrabold">${fmt(c.amount)}</td>
+        ${currentRole === 'admin' ? `<td class="p-2.5"><button onclick="deleteRecord('charges', '${c.id}')" class="text-red-600 font-bold text-xs">حذف</button></td>` : ''}
+      </tr>
+    `;
+  }).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">لا توجد فواتير محمّلة على المستأجرين بعد</td></tr>';
+
+  if (currentRole === 'admin') {
+    const bUtils = state.expenses.filter(e => e.category === 'utilities');
+    const bBody = document.getElementById('buildingUtilitiesBody');
+    bBody.innerHTML = bUtils.map(e => {
+      const u = e.unit_id ? state.units.find(x => x.id === e.unit_id) : null;
+      return `
+        <tr>
+          <td class="p-2.5">${e.expense_date}</td>
+          <td class="p-2.5 font-bold">${esc(e.title)}</td>
+          <td class="p-2.5">${u ? esc(u.name) : 'عام للبناية'}</td>
+          <td class="p-2.5 text-red-600 font-extrabold">${fmt(e.amount)}</td>
+          <td class="p-2.5"><button onclick="deleteRecord('expenses', '${e.id}')" class="text-red-600 font-bold text-xs">حذف</button></td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="5" class="p-4 text-center text-gray-400">لا توجد فواتير مسجلة على البناية</td></tr>';
+  }
 }
 
 function renderPaymentsAndArrears() {
@@ -711,6 +988,7 @@ function renderExpenses() {
   }).join('') || '<tr><td colspan="6" class="p-4 text-center text-gray-400">لا توجد مصروفات مسجلة</td></tr>';
 }
 
+// ================= النوافذ والإجراءات =================
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
 function openUnitModal(id = null) {
@@ -785,14 +1063,9 @@ document.getElementById('leaseForm').addEventListener('submit', async (e) => {
   }).select().single();
   if (tErr) return alert('خطأ في بيانات العميل: ' + tErr.message);
 
-  let endDate = null;
   const isDaily = u.billing_cycle === 'daily';
   const nights = Number(document.getElementById('leaseNights').value || 1);
-  if (isDaily) {
-    const d = new Date(start);
-    d.setDate(d.getDate() + nights);
-    endDate = d.toISOString().slice(0, 10);
-  }
+  const endDate = isDaily ? addDays(start, nights) : (document.getElementById('leaseEndMonthly').value || null);
 
   const { data: lease, error: lErr } = await sb.from('leases').insert({
     unit_id: uid,
@@ -827,8 +1100,86 @@ document.getElementById('leaseForm').addEventListener('submit', async (e) => {
   await loadAllData();
 });
 
+function openUtilityModal(preselectedLeaseId = null) {
+  const active = state.leases.filter(l => l.status === 'active');
+  if (!active.length) return alert('لا توجد عقود نشطة لتحميل فاتورة عليها!');
+  document.getElementById('utilityForm').reset();
+  document.getElementById('utilDate').value = todayStr();
+  document.getElementById('utilLeaseId').innerHTML = active.map(l => {
+    const t = state.tenants.find(x => x.id === l.tenant_id);
+    const u = state.units.find(x => x.id === l.unit_id);
+    return `<option value="${l.id}">${esc(u?.name)} — ${esc(t?.full_name)}</option>`;
+  }).join('');
+  if (preselectedLeaseId) document.getElementById('utilLeaseId').value = preselectedLeaseId;
+  document.getElementById('utilityModal').classList.remove('hidden');
+}
+
+document.getElementById('utilityForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const type = document.getElementById('utilType').value;
+  const meter = document.getElementById('utilMeter').value.trim();
+  const title = meter ? `${type} (${meter})` : type;
+  const { error } = await sb.from('charges').insert({
+    lease_id: document.getElementById('utilLeaseId').value,
+    title,
+    amount: Number(document.getElementById('utilAmount').value),
+    charge_date: document.getElementById('utilDate').value,
+    created_by: currentUser.id
+  });
+  if (error) return alert('خطأ: ' + error.message);
+  closeModal('utilityModal');
+  await loadAllData();
+});
+
+let extendingLease = null;
+function openExtendModal(leaseId) {
+  extendingLease = state.leases.find(x => x.id === leaseId);
+  if (!extendingLease) return;
+  const t = state.tenants.find(x => x.id === extendingLease.tenant_id);
+  const u = state.units.find(x => x.id === extendingLease.unit_id);
+  document.getElementById('extLeaseId').value = leaseId;
+  document.getElementById('extLabel').textContent = `${t?.full_name || ''} (${u?.name || ''}) — الليلة: ${fmt(extendingLease.rent_amount)}`;
+  const today = todayStr();
+  const baseDate = extendingLease.end_date || today;
+  const overdueDays = diffDays(baseDate, today);
+  document.getElementById('extNights').value = overdueDays > 0 ? overdueDays : 1;
+  calcExtendAmount();
+  document.getElementById('extendModal').classList.remove('hidden');
+}
+
+function calcExtendAmount() {
+  if (!extendingLease) return;
+  const nights = Number(document.getElementById('extNights').value || 1);
+  document.getElementById('extAmount').value = nights * Number(extendingLease.rent_amount);
+  const base = extendingLease.end_date || todayStr();
+  document.getElementById('extNewDate').value = addDays(base, nights);
+}
+
+document.getElementById('extendForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const lid = document.getElementById('extLeaseId').value;
+  const nights = Number(document.getElementById('extNights').value || 1);
+  const amt = Number(document.getElementById('extAmount').value);
+  const newDate = document.getElementById('extNewDate').value;
+
+  const { error } = await sb.from('charges').insert({
+    lease_id: lid, title: `تمديد إقامة (${nights} ليلة)`, amount: amt, charge_date: todayStr(), created_by: currentUser.id
+  });
+  if (error) return alert('خطأ: ' + error.message);
+
+  if (currentRole === 'admin') {
+    await sb.from('leases').update({ end_date: newDate }).eq('id', lid);
+  }
+  closeModal('extendModal');
+  await loadAllData();
+});
+
 async function endLease(leaseId) {
-  if (!confirm('تأكيد تسجيل خروج النزيل وإتاحة الوحدة؟')) return;
+  const fin = getLeaseFinance(leaseId);
+  const msg = fin.balance > 0
+    ? `تنبيه: العميل ده عليه متأخرات (${fmt(fin.balance)})! متأكد من تسجيل خروجه دلوقتي؟`
+    : 'تأكيد تسجيل خروج النزيل وإتاحة الوحدة؟';
+  if (!confirm(msg)) return;
   const { error } = await sb.rpc('end_lease', { p_lease_id: leaseId, p_end_date: todayStr() });
   if (error) return alert('خطأ: ' + error.message);
   await loadAllData();
@@ -880,8 +1231,9 @@ document.getElementById('chargeForm').addEventListener('submit', async (e) => {
   await loadAllData();
 });
 
-function openExpenseModal() {
+function openExpenseModal(defaultCat = 'utilities') {
   document.getElementById('expenseForm').reset();
+  document.getElementById('expCategory').value = defaultCat;
   document.getElementById('expDate').value = todayStr();
   document.getElementById('expUnit').innerHTML = `<option value="">عام للبناية</option>` +
     state.units.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
